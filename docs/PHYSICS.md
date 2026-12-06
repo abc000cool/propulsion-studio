@@ -16,10 +16,13 @@ Propulsion System Architecture Studio uses **design-level approximations**, not 
 
 | Assumption | Model |
 |------------|--------|
-| Thrust | \( F \approx \eta \dot{m} V_e \), low absolute thrust |
+| Mass flow | Flow controller is set in mg/s and converted to kg/s (1 mg/s = 10⁻⁶ kg/s) |
+| Thrust | \( F \approx \eta \dot{m} V_e \), low absolute thrust (shown in mN below 1 N) |
 | Isp | Preset + voltage/magnetic field tuning |
-| Power | Simplified beam power balance vs PPU efficiency |
+| Power | Simplified beam power balance vs PPU efficiency (ion: \( \dot{m} V_e^2 / \eta_{PPU} \); Hall: \( F V_e / 2\eta_{PPU} \)) |
 | Propellant | Xenon/krypton cost from preset $/kg |
+
+Default templates give about 10.2 mN at 535 W for the ion engine (0.5 mg/s xenon, Isp 3200 s) and about 35.2 mN at 417 W for the Hall thruster (3 mg/s, Isp 2175 s).
 
 ## Nuclear thermal
 
@@ -63,7 +66,7 @@ Weighted scores across thrust, Isp, power, thermal, mass, duration, and category
 Outputs are tuned for educational plausibility:
 
 - Upper-stage chemical: ~10²–10⁵ N thrust for mm–cm scale throats  
-- Ion/Hall: millinewton to newton scale  
+- Ion/Hall: millinewton scale at sub-kW to kW power  
 - Solid boosters: high thrust, moderate Isp  
 - Cold gas: sub-newton RCS  
 

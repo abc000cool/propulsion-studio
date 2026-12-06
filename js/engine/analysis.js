@@ -210,7 +210,8 @@ function analyzeIon(components, ctx = {}) {
   const tank = components.find((c) => c.type === 'propellant-tank');
 
   const voltage = getParam(grids, 'voltage', 1200);
-  const flowRate = getParam(flow, 'flowRate', 0.5) / 1000;
+  // Flow controller is set in mg/s; 1 mg/s = 1e-6 kg/s.
+  const flowRate = getParam(flow, 'flowRate', 0.5) * 1e-6;
   const ppuEff = getParam(ppu, 'efficiency', 0.92);
   const powerAvail = getParam(power, 'powerAvailable', 3000);
   const propMass = getParam(tank, 'capacity', 50);
@@ -239,6 +240,7 @@ function analyzeIon(components, ctx = {}) {
     burnDuration: propMass / Math.max(mdot, 1e-9),
     thrustToWeight: thrust / (Math.max(totalMass + propMass, 0.1) * 9.80665),
     complexity: components.length,
+    // Cost scales with log10 of thrust in mN for electric thrusters.
     operatingCost: estimateCost(components.length, thrust * 1000),
   };
 }
@@ -251,7 +253,8 @@ function analyzeHall(components) {
   const tank = components.find((c) => c.type === 'propellant-tank');
   const magnet = components.find((c) => c.type === 'magnetic-circuit');
 
-  const flowRate = getParam(flow, 'flowRate', 3) / 1000;
+  // Flow controller is set in mg/s; 1 mg/s = 1e-6 kg/s.
+  const flowRate = getParam(flow, 'flowRate', 3) * 1e-6;
   const anodeV = getParam(components.find((c) => c.type === 'anode'), 'voltage', 300);
   const ppuEff = getParam(ppu, 'efficiency', 0.9);
   const powerAvail = getParam(power, 'powerAvailable', 2000);
@@ -282,6 +285,7 @@ function analyzeHall(components) {
     burnDuration: propMass / Math.max(mdot, 1e-9),
     thrustToWeight: thrust / (Math.max(totalMass + propMass, 0.1) * 9.80665),
     complexity: components.length,
+    // Cost scales with log10 of thrust in mN for electric thrusters.
     operatingCost: estimateCost(components.length, thrust * 1000),
   };
 }
@@ -635,8 +639,12 @@ export function formatMetric(key, value) {
     operatingCost: ' USD',
   };
   const unit = units[key] || '';
+  // Sub-newton thrust (electric, cold gas) reads in mN; tiny flows read in mg/s.
+  if (key === 'thrust' && value && Math.abs(value) < 1) return formatNum(value * 1e3) + ' mN';
+  if (key === 'mdot' && value && Math.abs(value) < 1e-3) return formatNum(value * 1e6) + ' mg/s';
   if (key === 'efficiency' || key === 'thrustToWeight') return formatNum(value, 3);
   if (key === 'burnDuration') {
+    if (value > 31557600) return formatNum(value / 31557600, 1) + ' yr';
     if (value > 86400) return formatNum(value / 86400, 1) + ' days';
     if (value > 3600) return formatNum(value / 3600, 1) + ' hr';
     return formatNum(value, 0) + ' s';

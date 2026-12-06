@@ -54,6 +54,35 @@ const ionAnalysis = analyzeSystem('ion', ionComponents, { connections: [], prope
 assert(ionAnalysis.metrics.isp > 2000, `High Isp (${formatMetric('isp', ionAnalysis.metrics.isp)})`);
 assert(ionAnalysis.metrics.thrust > 0 && ionAnalysis.metrics.thrust < 100, 'Low thrust relative to chemical rockets');
 
+// Electric defaults: the flow controller is in mg/s, so 1 mg/s must become 1e-6 kg/s.
+// Pinned against the default templates (xenon, vacuum). Real thrusters (Goebel and Katz) run
+// at mN to sub-N thrust and sub-kW to kW power; the bounds below are loose sanity bands.
+console.log('\nElectric defaults (mg/s to kg/s):');
+const near = (v, target, tol = 0.01) => Math.abs(v - target) <= Math.abs(target) * tol;
+const loadDefault = (cat) => getTemplatesForCategory(cat)[0].components
+  .map((t) => createComponentInstance(cat, t.type, t.x, t.y))
+  .filter(Boolean);
+const ionDef = analyzeSystem('ion', loadDefault('ion'), { connections: [], propellantId: 'xenon' }).metrics;
+assert(near(ionDef.mdot, 0.5e-6), `Ion mdot 0.5 mg/s = 5e-7 kg/s (${formatMetric('mdot', ionDef.mdot)})`);
+assert(near(ionDef.thrust, 0.0102), `Ion thrust about 10.2 mN (${formatMetric('thrust', ionDef.thrust)})`);
+assert(near(ionDef.powerConsumption, 535.2), `Ion power about 535 W (${formatMetric('powerConsumption', ionDef.powerConsumption)})`);
+assert(ionDef.isp === 3200, `Ion Isp 3200 s (${formatMetric('isp', ionDef.isp)})`);
+assert(formatMetric('thrust', ionDef.thrust) === '10.20 mN', 'Ion thrust displays as 10.20 mN');
+assert(formatMetric('powerConsumption', ionDef.powerConsumption) === '535.21 W', 'Ion power displays as 535.21 W');
+const ionTP = (ionDef.thrust / ionDef.powerConsumption) * 1e6;
+assert(ionTP > 10 && ionTP < 50, `Ion thrust/power plausible, 10 to 50 mN/kW (${ionTP.toFixed(1)} mN/kW)`);
+
+const hallDef = analyzeSystem('hall', loadDefault('hall'), { connections: [], propellantId: 'xenon' }).metrics;
+assert(near(hallDef.mdot, 3e-6), `Hall mdot 3 mg/s = 3e-6 kg/s (${formatMetric('mdot', hallDef.mdot)})`);
+assert(near(hallDef.thrust, 0.0352), `Hall thrust about 35.2 mN (${formatMetric('thrust', hallDef.thrust)})`);
+assert(near(hallDef.powerConsumption, 417.0), `Hall power about 417 W (${formatMetric('powerConsumption', hallDef.powerConsumption)})`);
+assert(hallDef.isp === 2175, `Hall Isp 2175 s (${formatMetric('isp', hallDef.isp)})`);
+const hallTP = (hallDef.thrust / hallDef.powerConsumption) * 1e6;
+assert(hallTP > 40 && hallTP < 100, `Hall thrust/power plausible, 40 to 100 mN/kW (${hallTP.toFixed(1)} mN/kW)`);
+for (const [name, m] of [['Ion', ionDef], ['Hall', hallDef]]) {
+  assert(m.powerConsumption < m.powerAvailable, `${name} default draw fits its default power source`);
+}
+
 // Mission evaluation
 console.log('\nMission Suitability:');
 const missions = evaluateMissions('ion', ionAnalysis.metrics, ionAnalysis.validation);

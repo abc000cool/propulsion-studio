@@ -1,5 +1,5 @@
 import { MISSIONS, SUITABILITY_LABELS } from '../data/missions.js';
-import { formatNum } from './analysis.js';
+import { formatNum, formatMetric } from './analysis.js';
 
 export function evaluateMissions(categoryId, metrics, validation) {
   if (!metrics) {
@@ -158,7 +158,7 @@ function buildMissionFeedback(mission, categoryId, metrics, scores, validation) 
   if (scores.category >= 80) strengths.push(`Well-matched propulsion family for ${mission.name}.`);
   else weaknesses.push(`Propulsion category not ideal for ${mission.name}.`);
 
-  if (scores.thrust >= 80) strengths.push(`Thrust (${formatNum(metrics.thrust)} N) adequate for mission.`);
+  if (scores.thrust >= 80) strengths.push(`Thrust (${formatMetric('thrust', metrics.thrust)}) adequate for mission.`);
   else if (scores.thrust < 50) {
     weaknesses.push('Thrust below mission requirements.');
     recommendations.push('Increase chamber pressure, throat area, or propellant flow.');
